@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verification - Mark2Map</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
+    .top-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, a.btn { padding: 8px 14px; border-radius: 6px; border: 1px solid #0f294a; background: #0f294a; color: #fff; text-decoration: none; cursor: pointer; font-size: 14px; }
+    button.secondary, a.btn.secondary { background: #fff; color: #0f294a; }
+    button.danger { background: #b91c1c; border-color: #b91c1c; }
+    .table-wrap { overflow-x: auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: center; }
+    th { background: #0f294a; color: #fff; }
+    input.cell-input { width: 76px; padding: 5px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px; }
+    input.reg-input { width: 140px; text-align: left; }
+    .msg { margin-bottom: 12px; font-weight: 600; color: #0f766e; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div>
+      <h2>Mark2Map Verification (<span id="rowCount">{{ rows|length }}</span> students)</h2>
+    </div>
+    <div class="actions">
+      <a class="btn secondary" href="{{ url_for('upload_page') }}">+ Upload Next Sheet</a>
+      <button type="button" onclick="saveAll()">Save Verification</button>
+      <a class="btn" href="{{ url_for('export_excel') }}">Export Excel</a>
+      <button type="button" class="danger" onclick="clearAll()">Clear All</button>
+    </div>
+  </div>
+
+  <div id="statusMsg" class="msg"></div>
+
+  <div class="table-wrap">
+    <table id="verifyTable">
+      <thead>
+        <tr>
+          <th>S.No</th>
+          <th>Register No</th>
+          <th>Roll No</th>
+          {% for qk in q_keys %}
+            <th>{{ qk }}</th>
+          {% endfor %}
+          <th>Total</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr data-file="{{ r.file_name or '' }}">
+          <td class="sno">{{ loop.index }}</td>
+          <td><input class="cell-input reg-input reg-no" type="text" value="{{ r.register_number or '' }}" /></td>
+          <td><input class="cell-input roll-no" type="text" value="{{ r.roll_no or '' }}" /></td>
+          {% for qk in q_keys %}
+            {% set val = (r.question_marks or {}).get(qk) %}
+            <td>
+              <input
+                class="cell-input q-input"
+                data-q="{{ qk }}"
+                type="number"
+                step="1"
+                value="{{ '' if val is none else val }}"
+                oninput="recalcRow(this.closest('tr'))"
+              />
+            </td>
+          {% endfor %}
+          <td>
+            <input
+              class="cell-input total-input"
+              type="number"
+              step="1"
+              value="{{ '' if r.total is none else r.total }}"
+            />
+          </td>
+          <td>
+            <button type="button" class="danger" onclick="deleteRow(this)">Delete</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const Q_KEYS = {{ q_keys | tojson }};
+
+    function setMsg(text, isError = false) {
+      const el = document.getElementById("statusMsg");
+      el.style.color = isError ? "#b91c1c" : "#0f766e";
+      el.textContent = text;
+    }
+
+    function refreshSerialNumbers() {
+      const rows = document.querySelectorAll("#verifyTable tbody tr");
+      rows.forEach((tr, idx) => {
+        tr.querySelector(".sno").textContent = idx + 1;
+      });
+      document.getElementById("rowCount").textContent = rows.length;
+    }
+
+    function recalcRow(tr) {
+      let sum = 0;
+      let hasAny = false;
+      tr.querySelectorAll(".q-input").forEach((inp) => {
+        if (inp.value !== "") {
+          sum += parseInt(inp.value, 10);
+          hasAny = true;
+        }
+      });
+      const totalInp = tr.querySelector(".total-input");
+      if (hasAny) totalInp.value = sum;
+    }
+
+    function collectRows() {
+      const out = [];
+      document.querySelectorAll("#verifyTable tbody tr").forEach((tr) => {
+        const qMarks = {};
+        tr.querySelectorAll(".q-input").forEach((inp) => {
+          const qk = inp.dataset.q;
+          qMarks[qk] = inp.value === "" ? null : parseInt(inp.value, 10);
+        });
+        const totalVal = tr.querySelector(".total-input").value;
+        out.push({
+          file_name: tr.dataset.file || "",
+          register_number: tr.querySelector(".reg-no").value.trim(),
+          roll_no: tr.querySelector(".roll-no").value.trim(),
+          question_marks: qMarks,
+          total: totalVal === "" ? null : parseInt(totalVal, 10),
+          grand_total: totalVal === "" ? null : parseInt(totalVal, 10),
+        });
+      });
+      return out;
+    }
+
+    async function saveAll() {
+      const rows = collectRows();
+      const res = await fetch("/api/save-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows }),
+      });
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || "Save failed", true);
+      setMsg(`Saved ${data.count} student records.`);
+    }
+
+    async function deleteRow(btn) {
+      const tr = btn.closest("tr");
+      const index = Array.from(tr.parentElement.children).indexOf(tr);
+      const res = await fetch("/api/delete-row", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ index }),
+      });
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || "Delete failed", true);
+      tr.remove();
+      refreshSerialNumbers();
+      setMsg(`Deleted row. Remaining: ${data.count}`);
+    }
+
+    async function clearAll() {
+      const res = await fetch("/api/clear-session", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) return setMsg(data.error || "Clear failed", true);
+      document.querySelector("#verifyTable tbody").innerHTML = "";
+      refreshSerialNumbers();
+      setMsg("All saved records cleared.");
+    }
+  </script>
+</body>
+</html>

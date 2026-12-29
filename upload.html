@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Upload Answer Sheets | Mark2Map</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: #07152e;
+    color: white;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    width: 550px;
+    height: 550px;
+    background: #1746a2;
+    filter: blur(180px);
+    opacity: 0.35;
+    top: -180px;
+    right: -100px;
+    z-index: -1;
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    width: 450px;
+    height: 450px;
+    background: #0875db;
+    filter: blur(180px);
+    opacity: 0.22;
+    bottom: -180px;
+    left: -100px;
+    z-index: -1;
+}
+
+.navbar {
+    height: 85px;
+    padding: 0 7%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    background: rgba(7,21,46,0.75);
+    backdrop-filter: blur(15px);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+}
+
+.brand img {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+    background: white;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+.brand h2 {
+    font-size: 23px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}
+
+.brand span {
+    color: #53a5ff;
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.nav-right a {
+    color: #dbeafe;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.nav-right a:hover {
+    color: #53a5ff;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 65px auto;
+    padding: 20px;
+    animation: appear 0.8s ease;
+}
+
+@keyframes appear {
+    from { opacity: 0; transform: translateY(25px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.heading {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.tag {
+    display: inline-block;
+    padding: 8px 17px;
+    border: 1px solid rgba(83,165,255,0.4);
+    background: rgba(37,99,235,0.12);
+    color: #74b7ff;
+    border-radius: 30px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+.heading h1 {
+    font-size: clamp(30px, 5vw, 43px);
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.heading h1 span {
+    color: #55a7ff;
+}
+
+.heading p {
+    color: #a9bdd9;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+.upload-card {
+    max-width: 760px;
+    margin: auto;
+    padding: 38px;
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(130,180,255,0.2);
+    border-radius: 22px;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+
+.card-heading {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.upload-icon {
+    width: 65px;
+    height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    background: rgba(37,99,235,0.18);
+    border: 1px solid rgba(83,165,255,0.3);
+    border-radius: 18px;
+    font-size: 30px;
+}
+
+.card-heading h2 {
+    font-size: 21px;
+    margin-bottom: 9px;
+}
+
+.card-heading p {
+    color: #9db3d1;
+    font-size: 13px;
+}
+
+.upload-area {
+    border: 2px dashed rgba(83,165,255,0.5);
+    background: rgba(37,99,235,0.07);
+    padding: 45px 20px;
+    border-radius: 16px;
+    text-align: center;
+    transition: 0.3s;
+}
+
+.upload-area:hover,
+.upload-area.dragover {
+    border-color: #65b5ff;
+    background: rgba(37,99,235,0.15);
+    transform: translateY(-2px);
+}
+
+.upload-area .cloud {
+    font-size: 43px;
+    margin-bottom: 15px;
+}
+
+.upload-area h3 {
+    font-size: 17px;
+    margin-bottom: 10px;
+}
+
+.upload-area p {
+    color: #9db3d1;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.browse {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 25px;
+    background: #2563eb;
+    color: white;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.browse:hover {
+    background: #3b82f6;
+}
+
+input[type="file"] {
+    display: none;
+}
+
+.file-list {
+    margin-top: 22px;
+    color: #c8d8ed;
+    font-size: 13px;
+    line-height: 2;
+    overflow-wrap: anywhere;
+}
+
+.file-list strong {
+    color: #65b5ff;
+}
+
+.message {
+    padding: 14px;
+    margin-bottom: 22px;
+    background: rgba(22,163,74,0.15);
+    border: 1px solid rgba(74,222,128,0.3);
+    color: #86efac;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.upload-btn {
+    width: 100%;
+    margin-top: 27px;
+    padding: 16px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(100deg,#2563eb,#1686e9);
+    color: white;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.upload-btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(37,99,235,0.3);
+}
+
+.upload-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.back-link {
+    display: block;
+    text-align: center;
+    margin-top: 25px;
+    color: #91b8e9;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    color: white;
+}
+
+.footer {
+    text-align: center;
+    color: #7188a9;
+    font-size: 11px;
+    padding: 20px;
+    margin-top: 30px;
+}
+
+@media(max-width:600px) {
+    .navbar { padding: 0 5%; height: 75px; }
+    .brand h2 { font-size: 19px; }
+    .brand img { width: 40px; height: 40px; }
+    .nav-right { gap: 12px; }
+    .container { margin: 35px auto; }
+    .upload-card { padding: 24px 17px; }
+    .upload-area { padding: 35px 12px; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="brand">
+        <img src="{{ url_for('static', filename='images/kings_logo.webp') }}" alt="Kings College Logo">
+        <h2>Mark<span>2</span>Map</h2>
+    </div>
+    <div class="nav-right">
+        <a href="/verification">Verification</a>
+        <a href="/logout">Logout</a>
+    </div>
+</header>
+
+<main class="container">
+    <section class="heading">
+        <div class="tag">SMART MARK PROCESSING</div>
+        <h1>Upload Answer <span>Sheets</span></h1>
+        <p>
+            Upload student answer sheet images, PDFs, or Excel/CSV files for
+            question-wise mark recognition.
+            <br>
+            Simple. Smart. Accurate.
+        </p>
+    </section>
+
+    <section class="upload-card">
+        <div class="card-heading">
+            <div class="upload-icon">📄</div>
+            <h2>Select Your Answer Sheets</h2>
+            <p>Upload multiple images, PDFs, or Excel/CSV files at once.</p>
+        </div>
+
+        {% if message %}
+        <div class="message">{{ message }}</div>
+        {% endif %}
+
+        <form id="uploadForm" action="/api/scan" method="POST" enctype="multipart/form-data">
+            <div class="upload-area" id="dropArea">
+                <div class="cloud">☁️</div>
+                <h3>Drag &amp; Drop Your Files Here</h3>
+                <p>
+                    Or browse your computer to select files
+                    <br>
+                    JPG · JPEG · PNG · WEBP · PDF · XLSX · XLSM · CSV
+                </p>
+
+                <label for="answerSheets" class="browse">Browse Files</label>
+
+                <input
+                    type="file"
+                    id="answerSheets"
+                    name="files"
+                    accept=".jpg,.jpeg,.png,.webp,.pdf,.xlsx,.xlsm,.csv,image/*,application/pdf"
+                    multiple
+                    required
+                >
+            </div>
+
+            <div class="file-list" id="fileList">No files selected.</div>
+
+            <button type="submit" class="upload-btn" id="uploadBtn">
+                UPLOAD ANSWER SHEETS →
+            </button>
+        </form>
+
+        <a href="/verification" class="back-link">← Go to Verification</a>
+    </section>
+</main>
+
+<footer class="footer">
+    © 2026 Mark2Map | Smart Answer Sheet Processing System
+    <br><br>
+    Kings College of Engineering
+</footer>
+
+<script>
+const input = document.getElementById("answerSheets");
+const fileList = document.getElementById("fileList");
+const dropArea = document.getElementById("dropArea");
+const form = document.getElementById("uploadForm");
+const uploadBtn = document.getElementById("uploadBtn");
+
+function showFiles(files) {
+    fileList.innerHTML = "";
+
+    if (!files || !files.length) {
+        fileList.textContent = "No files selected.";
+        return;
+    }
+
+    const title = document.createElement("strong");
+    title.textContent = files.length + " file(s) selected:";
+    fileList.appendChild(title);
+
+    Array.from(files).forEach(file => {
+        const item = document.createElement("div");
+        item.textContent = "📎 " + file.name;
+        fileList.appendChild(item);
+    });
+}
+
+input.addEventListener("change", function() {
+    showFiles(this.files);
+});
+
+["dragenter", "dragover"].forEach(eventName => {
+    dropArea.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropArea.classList.add("dragover");
+    });
+});
+
+["dragleave", "drop"].forEach(eventName => {
+    dropArea.addEventListener(eventName, event => {
+        event.preventDefault();
+        dropArea.classList.remove("dragover");
+    });
+});
+
+dropArea.addEventListener("drop", event => {
+    if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) {
+        input.files = event.dataTransfer.files;
+        showFiles(input.files);
+    }
+});
+
+form.addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    if (!input.files || !input.files.length) {
+        fileList.textContent = "Please select at least one answer sheet file.";
+        return;
+    }
+
+    const fd = new FormData();
+    Array.from(input.files).forEach(file => fd.append("files", file));
+
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = "SCANNING WITH AI...";
+
+    try {
+        const res = await fetch("/api/scan", { method: "POST", body: fd });
+        const rawText = await res.text();
+        let data = {};
+        try {
+            data = JSON.parse(rawText);
+        } catch {
+            const snippet = rawText.replace(/<[^>]+>/g, " ").trim().slice(0, 140);
+            throw new Error(`HTTP ${res.status}: ${snippet || "Invalid server response"}`);
+        }
+
+        if (!res.ok || data.error) {
+            throw new Error(data.error || `Scan failed (HTTP ${res.status})`);
+        }
+
+        window.location.href = data.redirect || "/verification";
+    } catch (err) {
+        fileList.textContent = "Error: " + err.message;
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = "UPLOAD ANSWER SHEETS →";
+    }
+});
+</script>
+
+</body>
+</html>
